@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: codemaster-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-codemaster}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-codemaster_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-codemaster}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codemaster"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  sandbox-runner:
+    build:
+      context: ./sandbox-runner
+    container_name: codemaster-sandbox
+    restart: unless-stopped
+    environment:
+      SANDBOX_PORT: 4001
+      SANDBOX_SERVICE_TOKEN: ${SANDBOX_SERVICE_TOKEN:-codemaster-sandbox-internal-token-dev}
+    ports:
+      - "4001:4001"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 64
+    mem_limit: 512m
+    cpus: 1.0
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+
+  server:
+    build:
+      context: ./server
+    container_name: codemaster-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sandbox-runner:
+        condition: service_started
+    environment:
+      PORT: 4000
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER:-codemaster}:${POSTGRES_PASSWORD:-codemaster_secret}@postgres:5432/${POSTGRES_DB:-codemaster}
+      JWT_SECRET: ${JWT_SECRET:-change-this-in-production-to-a-64-char-random-string}
+      SANDBOX_RUNNER_URL: http://sandbox-runner:4001
+      SANDBOX_SERVICE_TOKEN: ${SANDBOX_SERVICE_TOKEN:-codemaster-sandbox-internal-token-dev}
+      JUDGE0_API_URL: ${JUDGE0_API_URL:-}
+      JUDGE0_API_KEY: ${JUDGE0_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:5173}
+    ports:
+      - "4000:4000"
+
+volumes:
+  pg_data:

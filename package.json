@@ -1,0 +1,18 @@
+{
+  "name": "codemaster-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CodeMaster – Learn. Code. Debug. Master. Full-stack interactive programming education platform.",
+  "scripts": {
+    "install:all": "npm install --prefix sandbox-runner && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n SANDBOX,SERVER,CLIENT -c yellow,cyan,magenta \"npm run dev --prefix sandbox-runner\" \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "dev:sandbox": "npm run dev --prefix sandbox-runner",
+    "build": "npm run build --prefix sandbox-runner && npm run build --prefix server && npm run build --prefix client",
+    "test": "npm test --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
